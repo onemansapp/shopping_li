@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Memo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f5f5f5;
+            max-width: 600px;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header (Toolbar style) */
+        .header {
+            background: #4CAF50;
+            color: white;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-title {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .menu-button {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 8px;
+        }
+
+        /* Hamburger Menu */
+        .menu-dropdown {
+            display: none;
+            position: absolute;
+            right: 10px;
+            top: 60px;
+            background: white;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 1000;
+        }
+
+        .menu-dropdown.active {
+            display: block;
+        }
+
+        .menu-item {
+            padding: 16px 24px;
+            cursor: pointer;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .menu-item:hover {
+            background: #f5f5f5;
+        }
+
+        .menu-item:last-child {
+            border-bottom: none;
+        }
+
+        /* Navigation Tabs */
+        .nav-buttons {
+            display: flex;
+            background: white;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .nav-btn {
+            flex: 1;
+            padding: 12px;
+            background: white;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+            color: black;
+            /* 絵文字を含むため、フォント設定を調整 */
+            white-space: nowrap; 
+        }
+
+        .nav-btn.active {
+            background: #4CAF50;
+            color: white;
+        }
+
+        /* Input Area */
+        .input-area {
+            background: white;
+            padding: 12px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .input-box {
+            flex: 1;
+            min-width: 0;
+            padding: 12px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .add-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* Screen */
+        .screen {
+            display: none;
+            flex-direction: column;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* Item List */
+        .item-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .item {
+            background: white;
+            padding: 12px;
+            margin: 6px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: relative;
+            transition: transform 0.3s, opacity 0.3s;
+            cursor: move;
+            user-select: none;
+            touch-action: pan-y;
+        }
+
+        .item.completed {
+            opacity: 0.5;
+            text-decoration: line-through;
+            color: #999;
+        }
+
+        .item.dragging {
+            opacity: 0.5;
+            background: #e8f5e9;
+        }
+
+        .item.drag-over {
+            border-top: 3px solid #4CAF50;
+        }
+
+        .item.swiping {
+            transition: none;
+        }
+
+        /* Clear All Button */
+        .clear-btn {
+            margin-top: 12px;
+        	margin-left: 12px;
+            margin-right: 12px;
+            margin-bottom: 50px;
+            padding: 14px;
+            background: #ccc;
+            color: white;
+            border: none;
+            border-radius: 24px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            max-width: 400px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .modal-btn.primary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .modal-btn.secondary {
+            background: #e0e0e0;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+            font-size: 16px;
+        }
+
+        /* Usage Screen */
+        .usage-content {
+            line-height: 1.8;
+        }
+
+        .usage-content h2 {
+            margin-top: 20px;
+            margin-bottom: 10px;
+            color: #4CAF50;
+        }
+
+        .usage-content h3 {
+            margin-top: 15px;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .usage-content p {
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-title">Shopping List</div>
+        <button class="menu-button" onclick="toggleMenu()">⋮</button>
+    </div>
+
+    <div class="menu-dropdown" id="menuDropdown">
+        <div class="menu-item" onclick="showUsage()">Usage Guide</div>
+    </div>
+
+    <div class="nav-buttons">
+        <button class="nav-btn active" onclick="switchScreen('main')">🛒 Main</button>
+        <button class="nav-btn" onclick="switchScreen('registered')">📋 Master</button>
+        <button class="nav-btn" onclick="switchScreen('later')">⏰ Later</button>
+    </div>
+
+    <div id="main-screen" class="screen active">
+        <div class="input-area">
+            <input type="text" class="input-box" id="main-input" placeholder="Add items (multiple allowed with space)">
+            <button class="add-btn" onclick="addItem('main')">+</button>
+        </div>
+        <div class="item-list" id="main-list"></div>
+        <button class="clear-btn" onclick="clearAllItems('main')">Clear All</button>
+    </div>
+
+    <div id="registered-screen" class="screen">
+        <div class="input-area">
+            <input type="text" class="input-box" id="registered-input" placeholder="Add items (multiple allowed with space)">
+            <button class="add-btn" onclick="addItem('registered')">+</button>
+        </div>
+        <div class="item-list" id="registered-list"></div>
+        <button class="clear-btn" onclick="clearAllItems('registered')">Clear All</button>
+    </div>
+
+    <div id="later-screen" class="screen">
+        <div class="input-area">
+            <input type="text" class="input-box" id="later-input" placeholder="Add items (multiple allowed with space)">
+            <button class="add-btn" onclick="addItem('later')">+</button>
+        </div>
+        <div class="item-list" id="later-list"></div>
+        <button class="clear-btn" onclick="clearAllItems('later')">Clear All</button>
+    </div>
+
+    <div id="confirm-modal" class="modal">
+        <div class="modal-content">
+            <h3>Confirm Deletion</h3>
+            <p id="confirm-message">Do you want to delete this item?</p>
+            <div class="modal-buttons">
+                <button class="modal-btn secondary" onclick="closeConfirmModal()">Cancel</button>
+                <button class="modal-btn primary" onclick="confirmDelete()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="usage-modal" class="modal">
+        <div class="modal-content">
+            <div class="usage-content">
+                <h2>📝 Basic Operations</h2>
+                <h3>Adding Items</h3>
+                <p>1. Type the item name into the input field.<br>
+                2. Press the "+" button or the Enter key.<br>
+                3. **Separate by spaces** to add multiple items at once.<br>
+                　Example: "Milk Eggs Bread" → adds 3 items.</p>
+                
+                <h2>🗂️ The Three Lists</h2>
+                
+                <h3>🛒 Main (Main List)</h3>
+                <p>For items you plan to buy today.</p>
+                <p>• **Double Tap**: Mark as completed and move to the bottom.<br>
+                • **Swipe Left**: Delete the item.<br>
+                • **Swipe Right**: Move to the "⏰ Later" list.</p>
+                
+                <h3>📋 Master (Registered List)</h3>
+                <p>For items you buy frequently (Master List).</p>
+                <p>• **Swipe Right**: Copy to the "🛒 Main" list (item remains in Master List).<br>
+                • **Swipe Left**: Delete the item.</p>
+                
+                <h3>⏰ Later (Buy Later List)</h3>
+                <p>For items you may buy in the near future.</p>
+                <p>• **Swipe Right**: Move to the "🛒 Main" list.<br>
+                • **Swipe Left**: Delete the item.</p>
+                
+                <h2>🔄 Useful Features</h2>
+                
+                <h3>Reordering Items</h3>
+                <p>Tap and **long-press to drag** items to reorder them manually.</p>
+                
+                <h3>Clear All</h3>
+                <p>The "Clear All" button at the bottom of each list deletes **all** items in that specific list.</p>
+                
+                <h2>💡 Tips for Usage</h2>
+                <p>1. **Use 📋 Master List**: Keep frequently bought items like milk, eggs, and bread there.<br>
+                2. **Use ⏰ Later List**: Store items you "might buy eventually" here.<br>
+                3. **Check Off Items**: Double-tap while shopping to clearly mark what you've bought.<br>
+                4. **Reorder**: Sort the list by store aisle order for smoother shopping.</p>
+                
+                <h2>⚠️ Important Notes</h2>
+                <p>• Duplicate item names are not allowed in the same list.<br>
+                • Data is saved locally even if you close the app.<br>
+                • Swipe operations work best with a quick, deliberate motion.</p>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn primary" onclick="closeUsage()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let data = {
+            main: [],
+            registered: [],
+            later: []
+        };
+
+        let currentScreen = 'main';
+        let deleteTarget = null;
+        let deleteType = 'single';
+        let draggedItem = null;
+
+        // Load Data
+        function loadData() {
+            const saved = localStorage.getItem('shoppingMemoData');
+            if (saved) {
+                data = JSON.parse(saved);
+            }
+        }
+
+        // Save Data
+        function saveData() {
+            localStorage.setItem('shoppingMemoData', JSON.stringify(data));
+        }
+
+        // Toggle Menu
+        function toggleMenu() {
+            const menu = document.getElementById('menuDropdown');
+            menu.classList.toggle('active');
+        }
+
+        // Close menu on outside click
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('menuDropdown');
+            const menuButton = document.querySelector('.menu-button');
+            if (!menu.contains(e.target) && e.target !== menuButton) {
+                menu.classList.remove('active');
+            }
+        });
+
+        // Show Usage Guide
+        function showUsage() {
+            document.getElementById('menuDropdown').classList.remove('active');
+            document.getElementById('usage-modal').classList.add('active');
+        }
+
+        function closeUsage() {
+            document.getElementById('usage-modal').classList.remove('active');
+        }
+
+        // Switch Screen
+        function switchScreen(screen) {
+            currentScreen = screen;
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            
+            // Activate the corresponding button
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                b.classList.remove('active');
+                if (b.onclick.toString().includes(`'${screen}'`)) {
+                    b.classList.add('active');
+                }
+            });
+            
+            document.getElementById(`${screen}-screen`).classList.add('active');
+            
+            renderList();
+        }
+
+        // Render List
+        function renderList() {
+            const listEl = document.getElementById(`${currentScreen}-list`);
+            listEl.innerHTML = '';
+
+            const items = data[currentScreen];
+            
+            if (items.length === 0) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.className = 'empty-message';
+                emptyMsg.textContent = 'No items in the list.';
+                listEl.appendChild(emptyMsg);
+                return;
+            }
+
+            // Sort completed items to the bottom
+            const activeItems = items.filter(item => !item.completed);
+            const completedItems = items.filter(item => item.completed);
+            
+            data[currentScreen] = [...activeItems, ...completedItems];
+
+            data[currentScreen].forEach((item) => {
+                const itemEl = document.createElement('div');
+                itemEl.className = 'item' + (item.completed ? ' completed' : '');
+                itemEl.textContent = item.name;
+                itemEl.draggable = true;
+                itemEl.dataset.id = item.id;
+
+                setupItemEvents(itemEl, item);
+                listEl.appendChild(itemEl);
+            });
+        }
+
+        // Setup Item Events (Swipe & Drag)
+        function setupItemEvents(el, item) {
+            let touchStartX = 0;
+            let touchStartY = 0;
+            let currentX = 0;
+            let lastTap = 0;
+            let isDraggingTouch = false;
+
+            // Touch events (for swipe)
+            el.addEventListener('touchstart', (e) => {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+                currentX = 0;
+                isDraggingTouch = false;
+            });
+
+            el.addEventListener('touchmove', (e) => {
+                const deltaX = e.touches[0].clientX - touchStartX;
+                const deltaY = e.touches[0].clientY - touchStartY;
+
+                if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10) {
+                    e.preventDefault();
+                    currentX = deltaX;
+                    el.style.transform = `translateX(${deltaX}px)`;
+                    el.classList.add('swiping');
+                    isDraggingTouch = true;
+                }
+            });
+
+            el.addEventListener('touchend', (e) => {
+                el.classList.remove('swiping');
+                
+                if (!isDraggingTouch) {
+                    const now = Date.now();
+                    if (now - lastTap < 300) {
+                        toggleComplete(item.id);
+                    }
+                    lastTap = now;
+                }
+
+                if (Math.abs(currentX) > 100) {
+                    if (currentX < 0) {
+                        // Swipe Left: Delete
+                        deleteTarget = item.id;
+                        deleteType = 'single';
+                        document.getElementById('confirm-message').textContent = 'Do you want to delete this item?';
+                        document.getElementById('confirm-modal').classList.add('active');
+                    } else {
+                        // Swipe Right: Move/Copy
+                        moveItem(item.id);
+                    }
+                }
+                
+                el.style.transform = '';
+                isDraggingTouch = false;
+            });
+            
+            // Double Tap (for desktop support or alternative for mobile)
+            el.addEventListener('dblclick', () => {
+                toggleComplete(item.id);
+            });
+
+
+            // Drag & Drop events (for reordering)
+            el.addEventListener('dragstart', (e) => {
+                draggedItem = item;
+                el.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/html', item.id);
+            });
+
+            el.addEventListener('dragend', () => {
+                el.classList.remove('dragging');
+                draggedItem = null;
+                document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+            });
+
+            el.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                if (!draggedItem) return;
+                
+                const dragging = document.querySelector('.dragging');
+                if (!dragging || dragging === el) return;
+
+                el.classList.add('drag-over');
+                
+                const listEl = el.parentElement;
+                const afterElement = getDragAfterElement(listEl, e.clientY);
+                
+                if (afterElement == null) {
+                    listEl.appendChild(dragging);
+                } else if (afterElement !== dragging) {
+                    listEl.insertBefore(dragging, afterElement);
+                }
+            });
+
+            el.addEventListener('dragleave', () => {
+                el.classList.remove('drag-over');
+            });
+
+            el.addEventListener('drop', (e) => {
+                e.preventDefault();
+                el.classList.remove('drag-over');
+                reorderItems();
+            });
+        }
+
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('.item:not(.dragging)')];
+
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        function reorderItems() {
+            const listEl = document.getElementById(`${currentScreen}-list`);
+            const newOrder = [...listEl.children]
+                .filter(el => el.classList.contains('item'))
+                .map(el => el.dataset.id);
+            data[currentScreen] = newOrder.map(id => data[currentScreen].find(item => item.id === id));
+            saveData();
+        }
+
+        // Toggle Completed Status
+        function toggleComplete(id) {
+            if (currentScreen !== 'main') return;
+            const item = data.main.find(i => i.id === id);
+            if (item) {
+                item.completed = !item.completed;
+                saveData();
+                renderList();
+            }
+        }
+
+        // Move/Copy Item (Swipe Right)
+        function moveItem(id) {
+            const position = data[currentScreen].findIndex(i => i.id === id);
+            if (position === -1) return;
+            
+            const item = data[currentScreen][position];
+
+            if (currentScreen === 'main') {
+                // Main List -> Buy Later (Move)
+                if (!isDuplicateInList(data.later, item.name)) {
+                    data.later.push({
+                        id: Date.now().toString(),
+                        name: item.name,
+                        completed: false
+                    });
+                }
+                data[currentScreen].splice(position, 1);
+                
+            } else if (currentScreen === 'registered') {
+                // Registered -> Main List (Copy)
+                if (!isDuplicateInList(data.main, item.name)) {
+                    data.main.push({
+                        id: Date.now().toString(),
+                        name: item.name,
+                        completed: false
+                    });
+                }
+                
+            } else if (currentScreen === 'later') {
+                // Buy Later -> Main List (Move)
+                if (!isDuplicateInList(data.main, item.name)) {
+                    data.main.push({
+                        id: Date.now().toString(),
+                        name: item.name,
+                        completed: false
+                    });
+                }
+                data[currentScreen].splice(position, 1);
+            }
+            
+            saveData();
+            renderList();
+        }
+
+        // Add Item
+        function addItem(screen) {
+            const input = document.getElementById(`${screen}-input`);
+            const text = input.value.trim();
+            
+            if (text) {
+                const items = text.split(/\s+/).filter(name => name.length > 0);
+                
+                items.forEach(name => {
+                    const exists = data[screen].some(item => item.name.toLowerCase() === name.toLowerCase());
+                    
+                    if (!exists) {
+                        data[screen].push({
+                            id: Date.now().toString() + Math.random(),
+                            name: name,
+                            completed: false
+                        });
+                    }
+                });
+                
+                saveData();
+                renderList();
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        // Duplicate Check
+        function isDuplicateInList(list, name) {
+            return list.some(item => item.name.toLowerCase() === name.toLowerCase());
+        }
+
+        // Clear All Items
+        function clearAllItems(screen) {
+            if (data[screen].length === 0) return;
+            
+            deleteType = 'all';
+            deleteTarget = screen;
+            document.getElementById('confirm-message').textContent = 
+                `Do you want to delete all ${data[screen].length} items in this list?`;
+            document.getElementById('confirm-modal').classList.add('active');
+        }
+
+        // Confirm Delete
+        function confirmDelete() {
+            if (deleteType === 'single' && deleteTarget) {
+                const position = data[currentScreen].findIndex(i => i.id === deleteTarget);
+                if (position !== -1) {
+                    data[currentScreen].splice(position, 1);
+                }
+            } else if (deleteType === 'all' && deleteTarget) {
+                data[deleteTarget] = [];
+            }
+            
+            saveData();
+            renderList();
+            closeConfirmModal();
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.remove('active');
+            deleteTarget = null;
+            deleteType = 'single';
+        }
+
+        // Enter key to add item
+        document.getElementById('main-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addItem('main');
+        });
+
+        document.getElementById('registered-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addItem('registered');
+        });
+
+        document.getElementById('later-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addItem('later');
+        });
+
+        // Initialization
+        loadData();
+        renderList();
+    </script>
+</body>
+</html>
